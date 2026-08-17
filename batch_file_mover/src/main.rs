@@ -9,7 +9,6 @@ use walkdir::WalkDir;
 #[derive(Parser, Debug)]
 #[command(author, version, about = "Enterprise Cross-Platform File Archiver")]
 struct Args {
-    /// Source directory to scan (defaults to current directory if not specified)
     #[arg(short, long, default_value = ".")]
     source: PathBuf,
 }
@@ -24,7 +23,7 @@ fn main() {
 
     let args = Args::parse();
 
-    // 1. User Prompt for Months Old
+    //User Prompt for How Much Months Old
     print!("Enter the number of months old the files should be to qualify for moving: ");
     io::stdout().flush().unwrap();
 
@@ -32,7 +31,7 @@ fn main() {
     io::stdin().read_line(&mut input).unwrap();
     let months_str = input.trim();
 
-    // Validate positive integer input
+    //Validate positive integer input
     let months: u32 = match months_str.parse() {
         Ok(n) if n > 0 => n,
         _ => {
@@ -41,7 +40,7 @@ fn main() {
         }
     };
 
-    // 2. Set Directories based on CLI argument
+    //Set Directories based on CLI argument
     let source_dir = match args.source.canonicalize() {
         Ok(path) => path,
         Err(_) => {
@@ -52,7 +51,7 @@ fn main() {
 
     let target_root = source_dir.join("Moved_data");
 
-    // 3. Date Calculation
+    //Date Calculation
     let now: DateTime<Local> = Local::now();
     let cutoff_date = match now.checked_sub_months(Months::new(months)) {
         Some(date) => date,
@@ -68,7 +67,7 @@ fn main() {
     info!("Threshold: Files older than {} month(s) (Cutoff: {})", months, cutoff_date.format("%Y-%m-%d"));
     println!();
 
-    // 4. Prepare Target Root Directory
+    //Prepare Target Root Directory
     if !target_root.exists() {
         if let Err(e) = fs::create_dir_all(&target_root) {
             error!("Failed to create root target directory 'Moved_data': {}", e);
@@ -82,7 +81,7 @@ fn main() {
 
     let mut moved_count = 0;
 
-    // 5. File Discovery & Movement (Non-recursive search on source directory)
+    //File Movement
     for entry in WalkDir::new(&source_dir).min_depth(1).max_depth(1) {
         let entry = match entry {
             Ok(e) => e,
@@ -94,7 +93,7 @@ fn main() {
 
         let path = entry.path();
 
-        // Skip the Moved_data directory itself
+        //Skip the Moved_data directory itself
         if path == target_root {
             continue;
         }
@@ -113,7 +112,7 @@ fn main() {
                 Err(_) => continue,
             };
 
-            // Check if file is older than the cutoff threshold
+            //Check if file is older than the cutoff threshold
             if modified_time < cutoff_date {
                 let year_month = format!("{:04}{:02}", modified_time.year(), modified_time.month());
                 let dest_sub_dir = target_root.join(&year_month);
@@ -128,7 +127,7 @@ fn main() {
                 let file_name = path.file_name().unwrap();
                 let dest_path = dest_sub_dir.join(file_name);
 
-                // Move file
+                //Move file
                 if let Err(e) = fs::rename(path, &dest_path) {
                     error!("Failed to move file {:?}: {}", path, e);
                 } else {
@@ -180,8 +179,7 @@ fn main() {
     println!("========================================================");
 }
 
-/// Helper function to recursively zip a target directory
-/// Helper function to recursively zip a target directory
+//Helper function to recursively zip a target directory
 fn create_zip_from_dir(src_dir: &Path, dest_file: &Path) -> zip::result::ZipResult<()> {
     let file = File::create(dest_file)?;
     let mut zip = zip::ZipWriter::new(file);
