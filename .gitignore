@@ -1,0 +1,12 @@
+# Rust build artifacts
+batch_file_mover/target/
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS specific files
+.DS_Store
+Thumbs.db
